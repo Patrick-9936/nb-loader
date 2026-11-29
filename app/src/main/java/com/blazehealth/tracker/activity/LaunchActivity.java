@@ -61,6 +61,10 @@ public class LaunchActivity extends Activity {
         bootstrap();
     }
 
+    private void log(String message) {
+        android.util.Log.i("nbmod", message);
+    }
+
     private void setStatus(String text) {
         runOnUiThread(() -> status.setText(text));
     }
@@ -87,9 +91,14 @@ public class LaunchActivity extends Activity {
         // BlackBox internals toast from the caller thread, so this must run on the UI thread.
         try {
                 BlackBoxCore core = BlackBoxCore.get();
+                log("bootstrap start");
+
+                InstallResult gms = core.installGms(0);
+                log("gms: " + (gms == null ? "null" : gms.success + " " + gms.msg));
 
                 if (core.isInstalled(GAME_PACKAGE, 0)) {
                     setStatus("already in container, launching");
+                    log("game already installed");
                     core.launchApk(GAME_PACKAGE, 0);
                     return;
                 }
@@ -106,6 +115,7 @@ public class LaunchActivity extends Activity {
                 }
                 setStatus("installing into container...");
                 InstallResult result = core.installPackageAsUser(new File(dir), 0);
+                log("game install: " + (result == null ? "null" : result.success + " " + result.msg));
                 if (result == null || !result.success) {
                     setStatus("install failed: " + (result == null ? "null" : result.msg));
                     return;
@@ -113,6 +123,7 @@ public class LaunchActivity extends Activity {
 
                 setStatus("launching " + GAME_PACKAGE);
                 boolean ok = core.launchApk(GAME_PACKAGE, 0);
+                log("launch result " + ok);
                 if (!ok) {
                     setStatus("launch refused by container");
                 }
