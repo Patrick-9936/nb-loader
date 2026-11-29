@@ -155,10 +155,19 @@ public class BoxApplication extends Application {
             return;
         }
         try {
-            System.loadLibrary("gadget");
-            android.util.Log.i("nbmod", "gadget loaded in " + cmd);
+            // The Java bridge inside the gadget needs a fully initialised ART,
+            // so the library is pulled in from onCreate, not from attachBaseContext.
+            final Context app = base;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    System.loadLibrary("gadget");
+                    android.util.Log.i("nbmod", "gadget loaded in " + cmd);
+                } catch (Throwable t) {
+                    android.util.Log.e("nbmod", "gadget failed: " + t);
+                }
+            }, 2500);
         } catch (Throwable t) {
-            android.util.Log.e("nbmod", "gadget failed: " + t);
+            android.util.Log.e("nbmod", "gadget schedule failed: " + t);
         }
     }
 
