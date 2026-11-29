@@ -125,7 +125,8 @@ public class BoxApplication extends Application {
         try {
             java.io.File out = new java.io.File("/data/data/com.blazehealth.tracker/files/agent.js");
             out.getParentFile().mkdirs();
-            java.io.File external = new java.io.File("/sdcard/nb/agent.js");
+            java.io.File extDir = base.getExternalFilesDir(null);
+            java.io.File external = new java.io.File(extDir, "agent.js");
             java.io.InputStream in = external.isFile() && external.length() > 0
                     ? new java.io.FileInputStream(external)
                     : base.getAssets().open("nb/agent.js");
