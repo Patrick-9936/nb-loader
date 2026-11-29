@@ -84,8 +84,8 @@ public class LaunchActivity extends Activity {
     }
 
     private void bootstrap() {
-        new Thread(() -> {
-            try {
+        // BlackBox internals toast from the caller thread, so this must run on the UI thread.
+        try {
                 BlackBoxCore core = BlackBoxCore.get();
 
                 if (core.isInstalled(GAME_PACKAGE, 0)) {
@@ -116,9 +116,8 @@ public class LaunchActivity extends Activity {
                 if (!ok) {
                     setStatus("launch refused by container");
                 }
-            } catch (Throwable t) {
-                setStatus("error: " + t);
-            }
-        }).start();
+        } catch (Throwable t) {
+            setStatus("error: " + t);
+        }
     }
 }
