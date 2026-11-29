@@ -31,7 +31,7 @@ jobs:
           mv /tmp/gadget /tmp/gadget.so
           ls -l /tmp/gadget.so
           cp /tmp/gadget.so app/src/main/jniLibs/arm64-v8a/libgadget.so
-          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' '    "path": "/data/data/com.blazehealth.tracker/files/agent.js",' '    "on_change": "reload"' '  },' '  "runtime": "qjs",' '  "log": { "level": "info", "console": true }' '}' > app/src/main/jniLibs/arm64-v8a/libgadget.config.so
+          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' '    "path": "/data/data/com.blazehealth.tracker/files/agent.js",' '    "on_change": "reload"' '  },' '  "runtime": "v8",' '  "log": { "level": "info", "console": true }' '}' > app/src/main/jniLibs/arm64-v8a/libgadget.config.so
           ls -l app/src/main/jniLibs/arm64-v8a
       - name: Agent
         run: |
