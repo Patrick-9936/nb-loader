@@ -37,7 +37,9 @@ jobs:
           cp agent.js app/src/main/assets/nb/agent.js
           ls -l app/src/main/assets/nb
       - name: Build
+        shell: bash
         run: |
+          set -o pipefail
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           echo "ndk.dir=$ANDROID_SDK_ROOT/ndk/24.0.8215888" >> local.properties
           chmod +x gradlew
