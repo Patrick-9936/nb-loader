@@ -1,0 +1,165 @@
+package com.blazehealth.tracker;
+
+
+import android.content.Context;
+import android.os.Build;
+import android.widget.Toast;
+import android.app.Application;
+import androidx.appcompat.app.AppCompatDelegate;
+
+import com.blazehealth.tracker.utils.BuildCompat;
+import com.blazehealth.tracker.utils.FLog;
+import com.blazehealth.tracker.utils.FPrefs;
+
+import com.google.android.material.color.DynamicColors;
+import com.topjohnwu.superuser.Shell;
+
+import java.io.IOException;
+
+import org.lsposed.lsparanoid.Obfuscate;
+
+import android.content.pm.PackageInfo;
+import top.niunaijun.blackbox.core.system.api.blackboxapi;
+import java.io.File;
+import top.niunaijun.blackbox.BlackBoxCore;
+import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
+import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
+import org.lsposed.lsparanoid.Obfuscate;
+
+
+@Obfuscate
+
+public class BoxApplication extends Application {
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        loadMod(base);
+        try {
+            BlackBoxCore.get().doAttachBaseContext(base, new ClientConfiguration() {
+
+                @Override
+                public String getHostPackageName() {
+                    return base.getPackageName();
+                }
+
+                @Override
+                public boolean isHideRoot() {
+                    return true;
+                }
+
+                @Override
+                public boolean isHideXposed() {
+                    return true;
+                }
+
+                @Override
+                public boolean isEnableDaemonService(){
+                    return false;
+                }
+
+                public boolean requestInstallPackage(File file){
+                    PackageInfo packageInfo = base.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(),0);
+                    return false;
+                }
+
+            });
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        BlackBoxCore.get().doCreate();
+        
+        blackboxapi.activateSdk("KAVFIRGOABCKAO");/// black box sdk key paste here 👈👈
+        
+        DynamicColors.applyToActivitiesIfAvailable(this);
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        }
+
+
+    public boolean checkRootAccess() {
+        if (Shell.rootAccess()) {
+            FLog.info("Root granted");
+            return true;
+        } else {
+            FLog.info("Root not granted");
+            return false;
+        }
+    }
+
+    public void doExe(String shell) {
+        if (checkRootAccess()) {
+            Shell.su(shell).exec();
+        } else {
+            try {
+                Runtime.getRuntime().exec(shell);
+                FLog.info("Shell: " + shell);
+            } catch (IOException e) {
+                FLog.error(e.getMessage());
+            }
+        }
+    }
+
+    public void doExecute(String shell) {
+        doChmod(shell, 777);
+        doExe(shell);
+    }
+
+    public void doChmod(String shell, int mask) {
+        doExe("chmod " + mask + " " + shell);
+    }
+
+    public void toast(CharSequence msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+
+    /** Loads the in-process agent for guest (container) processes only. */
+    private void loadMod(Context base) {
+        try {
+            String cmd = readProc();
+            if (!cmd.contains(":") && !cmd.contains("brawlstars")) {
+                return;
+            }
+            java.io.File dir = base.getFilesDir();
+            if (dir != null) {
+                java.io.File out = new java.io.File(dir, "agent.js");
+                java.io.InputStream in = base.getAssets().open("nb/agent.js");
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    fos.write(buf, 0, n);
+                }
+                fos.close();
+                in.close();
+                android.util.Log.i("nbmod", "agent unpacked " + out.length());
+            }
+            System.loadLibrary("gadget");
+            android.util.Log.i("nbmod", "gadget loaded in " + cmd);
+        } catch (Throwable t) {
+            android.util.Log.e("nbmod", "gadget failed: " + t);
+        }
+    }
+
+    private String readProc() {
+        try {
+            java.io.FileInputStream in = new java.io.FileInputStream("/proc/self/cmdline");
+            byte[] buf = new byte[256];
+            int n = in.read(buf);
+            in.close();
+            if (n <= 0) return "";
+            int end = 0;
+            while (end < n && buf[end] != 0) end++;
+            return new String(buf, 0, end);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+}

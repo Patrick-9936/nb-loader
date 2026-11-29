@@ -1,0 +1,123 @@
+plugins {
+    id 'com.android.application'
+    id 'top.niunaijun.blackobfuscator'
+    id 'org.lsposed.lsparanoid'
+}
+
+android {
+    namespace rootProject.ext.packageName
+    compileSdk 34
+    buildToolsVersion "34.0.0"
+    ndkVersion "24.0.8215888"
+
+    defaultConfig {
+        applicationId rootProject.ext.packageName
+        minSdk 26
+        targetSdk 28
+        versionCode 1
+        versionName "1.0"
+        vectorDrawables {
+            useSupportLibrary true
+        }
+        buildFeatures {
+            buildConfig true
+        }
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            jniDebuggable true
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+
+        release {
+            debuggable true
+            jniDebuggable true
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path file('src/main/jni/Android.mk')
+        }
+    }
+
+    repositories {
+        flatDir {
+            dirs 'libs'
+        }
+    }
+
+
+    aaptOptions {
+        cruncherEnabled = false
+        useNewCruncher = false
+    }
+
+    packagingOptions {
+        exclude 'META-INF/DEPENDENCIES'
+        exclude 'META-INF/LICENSE'
+        exclude 'META-INF/LICENSE.txt'
+        exclude 'META-INF/license.txt'
+        exclude 'META-INF/NOTICE'
+        exclude 'META-INF/NOTICE.txt'
+        exclude 'META-INF/notice.txt'
+        exclude 'META-INF/ASL2.0'
+    }
+    configurations.all {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'androidx.lifecycle') {
+            details.useVersion '2.5.1' // or 2.5.0 — just keep one
+            details.because 'Force consistent lifecycle version to prevent duplicate class errors'
+        }
+    }
+}
+
+  }
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
+    implementation "com.google.android.material:material:1.9.0"
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'net.lingala.zip4j:zip4j:2.9.0'
+    implementation "com.airbnb.android:lottie:3.5.0"
+    implementation "com.github.topjohnwu.libsu:core:3.1.1"
+    implementation "nl.joery.animatedbottombar:library:1.1.0"
+    implementation "com.github.Devlight:NavigationTabBar:1.2.3"
+    implementation "com.github.addisonelliott:SegmentedButton:3.1.2"
+    implementation "com.github.QuadFlask:colorpicker:0.0.13"
+
+    implementation("com.github.tiann:FreeReflection:3.1.0") {
+        exclude group: 'me.weishu.reflection'
+    }
+
+    implementation "com.github.CodingGay.BlackReflection:core:1.1.4"
+    annotationProcessor "com.github.CodingGay.BlackReflection:compiler:1.1.4"
+    
+    implementation 'top.canyie.pine:core:0.2.9'
+    implementation 'top.canyie.pine:xposed:0.1.0' 
+    
+    implementation 'io.github.molihuan:pathselector:1.1.16'
+    
+    
+}
+
+
+
+
+
+
+    
+    
+    
