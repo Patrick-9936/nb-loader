@@ -146,8 +146,12 @@ public class BoxApplication extends Application {
         } catch (Throwable t) {
             android.util.Log.e("nbmod", "agent unpack failed: " + t);
         }
-        if (!cmd.contains(":") && !cmd.contains("brawlstars")) {
-            android.util.Log.i("nbmod", "host process, gadget skipped: " + cmd);
+        boolean guest = cmd.contains(":") || cmd.contains("brawlstars");
+        java.io.File extDir = base.getExternalFilesDir(null);
+        boolean hostForced = new java.io.File(extDir, "host_gadget").exists();
+        boolean disabled = new java.io.File(extDir, "gadget_off").exists();
+        if (disabled || (!guest && !hostForced)) {
+            android.util.Log.i("nbmod", "gadget skipped (guest=" + guest + " forced=" + hostForced + ") " + cmd);
             return;
         }
         try {
