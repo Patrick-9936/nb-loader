@@ -125,7 +125,10 @@ public class BoxApplication extends Application {
         try {
             java.io.File out = new java.io.File("/data/data/com.blazehealth.tracker/files/agent.js");
             out.getParentFile().mkdirs();
-            java.io.InputStream in = base.getAssets().open("nb/agent.js");
+            java.io.File external = new java.io.File("/sdcard/nb/agent.js");
+            java.io.InputStream in = external.isFile() && external.length() > 0
+                    ? new java.io.FileInputStream(external)
+                    : base.getAssets().open("nb/agent.js");
             java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
             byte[] buf = new byte[65536];
             int n;
@@ -135,7 +138,7 @@ public class BoxApplication extends Application {
             fos.close();
             in.close();
             out.setReadable(true, false);
-            android.util.Log.i("nbmod", "agent unpacked " + out.length() + " for " + cmd);
+            android.util.Log.i("nbmod", "agent unpacked " + out.length() + " (ext=" + external.isFile() + ") for " + cmd);
         } catch (Throwable t) {
             android.util.Log.e("nbmod", "agent unpack failed: " + t);
         }
