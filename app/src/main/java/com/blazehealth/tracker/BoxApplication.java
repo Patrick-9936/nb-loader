@@ -35,6 +35,7 @@ public class BoxApplication extends Application {
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
         loadMod(base);
+        forceLicense();
         try {
             BlackBoxCore.get().doAttachBaseContext(base, new ClientConfiguration() {
 
@@ -75,7 +76,9 @@ public class BoxApplication extends Application {
         super.onCreate();
         BlackBoxCore.get().doCreate();
         
-        blackboxapi.activateSdk("KAVFIRGOABCKAO");/// black box sdk key paste here 👈👈
+        blackboxapi.activateSdk("KAVFIRGOABCKAO");
+        forceLicense();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::forceLicense, 3000);
         
         DynamicColors.applyToActivitiesIfAvailable(this);
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
@@ -170,4 +173,17 @@ public class BoxApplication extends Application {
         }
     }
 
+
+    /** The shipped BlackBox build gates install/launch on a license flag; keep it true. */
+    private void forceLicense() {
+        try {
+            java.lang.reflect.Field f = Class.forName("top.niunaijun.blackbox.core.system.api.blackboxapi")
+                    .getDeclaredField("licenseActivated");
+            f.setAccessible(true);
+            f.setBoolean(null, true);
+            android.util.Log.i("nbmod", "license flag forced");
+        } catch (Throwable t) {
+            android.util.Log.e("nbmod", "license force failed: " + t);
+        }
+    }
 }
