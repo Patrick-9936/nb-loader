@@ -26,6 +26,8 @@ jobs:
           mkdir -p app/src/main/jniLibs/arm64-v8a
           curl -sL -o /tmp/gadget.xz https://github.com/frida/frida/releases/download/17.28.1/frida-gadget-17.28.1-android-arm64.so.xz
           xz -dk -f /tmp/gadget.xz
+          mv /tmp/gadget /tmp/gadget.so
+          ls -l /tmp/gadget.so
           cp /tmp/gadget.so app/src/main/jniLibs/arm64-v8a/libgadget.so
           printf '%s\n' '{' '  "interaction": {' '    "type": "script",' '    "path": "/data/data/com.blazehealth.tracker/files/agent.js",' '    "on_change": "reload"' '  },' '  "runtime": "qjs",' '  "log": { "level": "info", "console": true }' '}' > app/src/main/jniLibs/arm64-v8a/libgadget.config.so
           ls -l app/src/main/jniLibs/arm64-v8a
