@@ -24,10 +24,15 @@ public class LaunchActivity extends Activity {
     public static final String GAME_PACKAGE = "daniillnull.nulls.brawlstars";
 
     private TextView status;
+    private String target = GAME_PACKAGE;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        String extra = getIntent() == null ? null : getIntent().getStringExtra("pkg");
+        if (extra != null && extra.length() > 0) {
+            target = extra;
+        }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -71,7 +76,7 @@ public class LaunchActivity extends Activity {
 
     private boolean installedOnDevice() {
         try {
-            getPackageManager().getApplicationInfo(GAME_PACKAGE, 0);
+            getPackageManager().getApplicationInfo(target, 0);
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -80,7 +85,7 @@ public class LaunchActivity extends Activity {
 
     private String sourceDir() {
         try {
-            ApplicationInfo info = getPackageManager().getApplicationInfo(GAME_PACKAGE, 0);
+            ApplicationInfo info = getPackageManager().getApplicationInfo(target, 0);
             return info.sourceDir;
         } catch (Throwable ignored) {
             return null;
@@ -96,10 +101,10 @@ public class LaunchActivity extends Activity {
                 InstallResult gms = core.installGms(0);
                 log("gms: " + (gms == null ? "null" : gms.success + " " + gms.msg));
 
-                if (core.isInstalled(GAME_PACKAGE, 0)) {
+                if (core.isInstalled(target, 0)) {
                     setStatus("already in container, launching");
                     log("game already installed");
-                    core.launchApk(GAME_PACKAGE, 0);
+                    core.launchApk(target, 0);
                     return;
                 }
 
@@ -121,8 +126,8 @@ public class LaunchActivity extends Activity {
                     return;
                 }
 
-                setStatus("launching " + GAME_PACKAGE);
-                boolean ok = core.launchApk(GAME_PACKAGE, 0);
+                setStatus("launching " + target);
+                boolean ok = core.launchApk(target, 0);
                 log("launch result " + ok);
                 if (!ok) {
                     setStatus("launch refused by container");
