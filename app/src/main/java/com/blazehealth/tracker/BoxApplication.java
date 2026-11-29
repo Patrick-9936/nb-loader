@@ -119,27 +119,31 @@ public class BoxApplication extends Application {
     }
 
 
-    /** Loads the in-process agent for guest (container) processes only. */
+    /** Unpacks the agent in every process; loads the gadget only in guest processes. */
     private void loadMod(Context base) {
+        String cmd = readProc();
         try {
-            String cmd = readProc();
-            if (!cmd.contains(":") && !cmd.contains("brawlstars")) {
-                return;
+            java.io.File out = new java.io.File("/data/data/com.blazehealth.tracker/files/agent.js");
+            out.getParentFile().mkdirs();
+            java.io.InputStream in = base.getAssets().open("nb/agent.js");
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                fos.write(buf, 0, n);
             }
-            java.io.File dir = base.getFilesDir();
-            if (dir != null) {
-                java.io.File out = new java.io.File(dir, "agent.js");
-                java.io.InputStream in = base.getAssets().open("nb/agent.js");
-                java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    fos.write(buf, 0, n);
-                }
-                fos.close();
-                in.close();
-                android.util.Log.i("nbmod", "agent unpacked " + out.length());
-            }
+            fos.close();
+            in.close();
+            out.setReadable(true, false);
+            android.util.Log.i("nbmod", "agent unpacked " + out.length() + " for " + cmd);
+        } catch (Throwable t) {
+            android.util.Log.e("nbmod", "agent unpack failed: " + t);
+        }
+        if (!cmd.contains(":") && !cmd.contains("brawlstars")) {
+            android.util.Log.i("nbmod", "host process, gadget skipped: " + cmd);
+            return;
+        }
+        try {
             System.loadLibrary("gadget");
             android.util.Log.i("nbmod", "gadget loaded in " + cmd);
         } catch (Throwable t) {
