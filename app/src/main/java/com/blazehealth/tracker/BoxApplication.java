@@ -19,7 +19,6 @@ import java.io.IOException;
 import org.lsposed.lsparanoid.Obfuscate;
 
 import android.content.pm.PackageInfo;
-import top.niunaijun.blackbox.core.system.api.blackboxapi;
 import java.io.File;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
@@ -49,18 +48,13 @@ public class BoxApplication extends Application {
                     return true;
                 }
 
-                @Override
-                public boolean isHideXposed() {
-                    return true;
-                }
 
                 @Override
                 public boolean isEnableDaemonService(){
                     return false;
                 }
 
-                public boolean requestInstallPackage(File file){
-                    PackageInfo packageInfo = base.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(),0);
+                public boolean requestInstallPackage(File file, int userId) {
                     return false;
                 }
 
@@ -76,7 +70,6 @@ public class BoxApplication extends Application {
         super.onCreate();
         BlackBoxCore.get().doCreate();
         
-        blackboxapi.activateSdk("KAVFIRGOABCKAO");
         forceLicense();
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::forceLicense, 3000);
         
