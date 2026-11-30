@@ -1,0 +1,12 @@
+<resources>
+    <string name="ready">Открыть установленную игру в контейнере</string>
+    <string name="launch">Открыть игру</string>
+    <string name="installing">Подготавливаем игру…</string>
+    <string name="opening">Открываем игровое окно…</string>
+    <string name="missing">Игра не установлена в этом профиле Android.</string>
+    <string name="not_imported">Не удалось добавить игру: %1$s</string>
+    <string name="no_service">служба контейнера не вернула результат</string>
+    <string name="not_opened">Контейнер не смог открыть игровое окно.</string>
+    <string name="dispatched">Контейнер принял запрос. Если окно не открылось, запуск можно повторить.</string>
+    <string name="unavailable">Контейнер недоступен: %1$s</string>
+</resources>

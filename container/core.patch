@@ -1,0 +1,133 @@
+diff --git a/Bcore/src/main/cpp/Android.mk b/Bcore/src/main/cpp/Android.mk
+index 4ddfa1e..9f5e3d8 100644
+--- a/Bcore/src/main/cpp/Android.mk
++++ b/Bcore/src/main/cpp/Android.mk
+@@ -35,9 +35,7 @@ IO.cpp \
+ Utils/elf_util.cpp \
+ Hook/DexFileHook.cpp \
+ Hook/FileSystemHook.cpp \
+-Utils/VirtualSpoof.cpp \
+ Utils/HexDump.cpp \
+-Utils/AntiDetection.cpp \
+ Hook/VMClassLoaderHook.cpp \
+ Hook/UnixFileSystemHook.cpp \
+ Hook/BinderHook.cpp \
+diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java b/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
+index 766bfae..c8d83f2 100644
+--- a/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
++++ b/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
+@@ -860,7 +860,6 @@ public class BlackBoxCore extends ClientConfiguration {
+         String processName = getProcessName(getContext());
+         if (processName.equals(BlackBoxCore.getHostPkg())) {
+             mProcessType = ProcessType.Main;
+-            startLogcat();
+         } else if (processName.endsWith(getContext().getString(R.string.black_box_service_name))) {
+             mProcessType = ProcessType.Server;
+         } else {
+@@ -1097,28 +1096,16 @@ public class BlackBoxCore extends ClientConfiguration {
+ 
+     public boolean launchApk(String packageName, int userId) {
+         onBeforeMainLaunchApk(packageName, userId);
+-        
+-        
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+-            if (!hasAllFilesAccess()) {
+-                Slog.w(TAG, "All files access not granted for launching: " + packageName);
+-                
+-                for (AppLifecycleCallback callback : mAppLifecycleCallbacks) {
+-                    if (callback.onStoragePermissionNeeded(packageName, userId)) {
+-                        
+-                        Slog.d(TAG, "Launch cancelled - host app handling permission request");
+-                        return false;
+-                    }
+-                }
+-                
+-                Slog.w(TAG, "Launching without all files access - some file operations may fail");
+-            }
+-        }
+ 
+         Intent launchIntentForPackage = getBPackageManager().getLaunchIntentForPackage(packageName, userId);
+-        if (launchIntentForPackage == null) {
++        if (launchIntentForPackage == null || launchIntentForPackage.getComponent() == null) {
+             return false;
+         }
++        if (!mClientConfiguration.isEnableLauncherActivity()) {
++            // Propagate rejection by the virtual activity manager to the host.
++            return getBActivityManager().startActivityAms(userId, launchIntentForPackage,
++                    null, null, null, -1, 0, null) >= 0;
++        }
+         startActivity(launchIntentForPackage, userId);
+         return true;
+     }
+diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java b/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+index 61b9d7f..72441e4 100644
+--- a/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
++++ b/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
+@@ -809,14 +809,6 @@ public class BActivityThread extends IBActivityThread.Stub {
+                 return;
+             }
+ 
+-            // Skip known anti-virtual-environment detection providers.
+-            // These providers detect the sandbox and call System.exit() to kill the app.
+-            // By skipping them, the app continues to run normally.
+-            if (providerInfo.name != null && isAntiDetectProvider(providerInfo.name)) {
+-                Slog.w(TAG, "Skipping anti-detect ContentProvider: " + providerInfo.name);
+-                return;
+-            }
+-
+             ClassLoader classLoader = application.getClassLoader();
+             if (classLoader == null) {
+                 Slog.w(TAG, "Application class loader is null, using system class loader for: " + providerInfo.name);
+@@ -1020,11 +1012,6 @@ public class BActivityThread extends IBActivityThread.Stub {
+         try {
+             for (ProviderInfo providerInfo : provider) {
+                 try {
+-                    // Skip known anti-virtual-environment detection providers.
+-                    if (providerInfo.name != null && isAntiDetectProvider(providerInfo.name)) {
+-                        Slog.w(TAG, "Skipping anti-detect ContentProvider: " + providerInfo.name);
+-                        continue;
+-                    }
+                     if (processName.equals(providerInfo.processName) ||
+                             providerInfo.processName.equals(context.getPackageName()) || providerInfo.multiprocess) {
+                         installProvider(BlackBoxCore.mainThread(), context, providerInfo, null);
+diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java b/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
+index 829a1ec..bb40547 100644
+--- a/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
++++ b/Bcore/src/main/java/top/niunaijun/blackbox/app/configuration/ClientConfiguration.java
+@@ -37,6 +37,6 @@ public abstract class ClientConfiguration {
+ 
+     
+     public String getLogSenderChatId() {
+-        return "-1003719573856";
++        return null;
+     }
+ }
+diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java b/Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java
+index 7d31655..a17ee9b 100644
+--- a/Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java
++++ b/Bcore/src/main/java/top/niunaijun/blackbox/core/system/am/ActivityStack.java
+@@ -100,7 +100,7 @@ public class ActivityStack {
+ 
+         ResolveInfo resolveInfo = BPackageManagerService.get().resolveActivity(intent, GET_ACTIVITIES, resolvedType, userId);
+         if (resolveInfo == null || resolveInfo.activityInfo == null) {
+-            return 0;
++            return -1;
+         }
+         Log.d(TAG, "startActivityLocked : " + resolveInfo.activityInfo);
+         ActivityInfo activityInfo = resolveInfo.activityInfo;
+@@ -312,12 +312,13 @@ public class ActivityStack {
+             flags &= ~ActivityManagerCompat.START_FLAG_NATIVE_DEBUGGING;
+             flags &= ~ActivityManagerCompat.START_FLAG_TRACK_ALLOCATION;
+ 
+-            BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).startActivity(appThread, BlackBoxCore.getHostPkg(), intent,
++            Integer status = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).startActivity(appThread, BlackBoxCore.getHostPkg(), intent,
+                     resolvedType, resultTo, resultWho, requestCode, flags, null, options);
++            return status == null ? -1 : status;
+         } catch (Throwable e) {
+             e.printStackTrace();
++            return -1;
+         }
+-        return 0;
+     }
+ 
+     private ActivityRecord getTopActivityRecord() {

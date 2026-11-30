@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'org.nb.container'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.nb.container'
+        minSdk 26
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    flavorDimensions 'guest'
+    productFlavors {
+        normal {
+            dimension 'guest'
+            manifestPlaceholders.guestPackage = 'daniillnull.nulls.brawlstars'
+        }
+        probe {
+            dimension 'guest'
+            applicationIdSuffix '.testhost'
+            manifestPlaceholders.guestPackage = 'org.nb.sampleguest'
+        }
+    }
+    productFlavors.all { flavor ->
+        flavor.buildConfigField 'String', 'GUEST', '"' + flavor.manifestPlaceholders.guestPackage + '"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // The engine opens its packaged native library by path.
+    packaging.jniLibs.useLegacyPackaging = true
+}
+
+dependencies {
+    implementation project(':Bcore')
+}

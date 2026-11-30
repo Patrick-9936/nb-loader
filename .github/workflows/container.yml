@@ -1,0 +1,56 @@
+name: container
+on:
+  push:
+    branches: [container-standalone]
+    paths: ['container/**', '.github/workflows/container.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ALEX5402/NewBlackbox
+          ref: 89b59836c66f173756a4ae258cf379a957649820
+          path: engine
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare engine
+        run: |
+          python3 container/prepare.py engine
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.13846066' >/dev/null
+      - name: Assemble host and test guest
+        working-directory: engine
+        run: bash gradlew --console=plain --no-daemon :container:assembleNormalRelease :container:assembleNormalDebug :container:assembleProbeDebug :probeGuest:assembleDebug :probeGuest:assembleDebugAndroidTest
+      - name: Inspect packaged release
+        run: python3 container/verify_apk.py "$ANDROID_HOME/build-tools/35.0.0/aapt" container/build/outputs/apk/normal/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nb-container-unsigned
+          path: container/build/outputs/apk/normal/release/*.apk
+          if-no-files-found: error
+      - name: Allow runner to use KVM
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Exercise launcher on isolated Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: sh container/smoke.sh
