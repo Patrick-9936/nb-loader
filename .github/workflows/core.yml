@@ -1,0 +1,33 @@
+name: core
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: SDK components
+        run: |
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.13846066" >/dev/null
+          ls "$ANDROID_SDK_ROOT/ndk"
+      - name: Source
+        run: git clone --depth 1 https://github.com/ALEX5402/NewBlackbox core-src
+      - name: Build core
+        run: |
+          cd core-src
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+          chmod +x gradlew
+          ./gradlew :Bcore:assembleRelease --no-daemon --stacktrace 2>&1 | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bcore
+          path: core-src/Bcore/build/outputs/aar/*.aar
