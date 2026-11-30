@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android checks the host UID when a guest acquires its Wi-Fi lock. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <queries><package android:name="${guestPackage}" /></queries>
     <application android:name=".ContainerApp" android:label="NB Container"
         android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">

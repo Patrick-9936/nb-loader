@@ -10,7 +10,7 @@ ANDROID = 'http://schemas.android.com/apk/res/android'
 TOOLS = 'http://schemas.android.com/tools'
 
 PERMISSIONS = {f'android.permission.{p}' for p in (
-    'INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'WAKE_LOCK',
+    'INTERNET', 'ACCESS_NETWORK_STATE', 'ACCESS_WIFI_STATE', 'CHANGE_WIFI_STATE', 'WAKE_LOCK',
     'VIBRATE', 'MODIFY_AUDIO_SETTINGS', 'REORDER_TASKS', 'FOREGROUND_SERVICE',
 )}
 

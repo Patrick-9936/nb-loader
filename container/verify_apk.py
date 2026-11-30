@@ -18,7 +18,11 @@ def verify(aapt, apk):
         sys.exit('В APK неверная точка входа.')
     requested = set(re.findall(r"^uses-permission[^:]*: name='([^']+)'", dump('permissions'), re.M))
     extra = requested - PERMISSIONS - {APP_ID + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
-    if 'android.permission.INTERNET' not in requested or extra:
+    missing = {'android.permission.INTERNET', 'android.permission.CHANGE_WIFI_STATE',
+               'android.permission.ACCESS_WIFI_STATE', 'android.permission.WAKE_LOCK'} - requested
+    if missing:
+        sys.exit(f'В итоговом APK отсутствуют разрешения: {sorted(missing)}')
+    if extra:
         sys.exit(f'Неожиданные разрешения итогового APK: {sorted(extra)}')
     with ZipFile(apk) as z:
         names = z.namelist()
