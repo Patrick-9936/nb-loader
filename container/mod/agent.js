@@ -54,6 +54,7 @@ function install(libg) {
     log('hooked addGameObject at ' + libg.add(ADD_GAME_OBJECT));
 }
 
+console.log('agent start');
 log('agent start');
 
 let ticks = 0;
