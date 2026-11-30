@@ -21,7 +21,7 @@ public final class ContainerTest {
         String start = device.executeShellCommand("am start -W -n " + host + "/" + HOST + ".LaunchActivity");
         assertFalse(start, start.contains("Error"));
         UiObject2 button = device.wait(Until.findObject(By.res(host, "launch")), 15000);
-        assertNotNull("Не открылось окно контейнера", button);
+        assertNotNull("Не открылось окно контейнера: " + start + "; активен пакет " + device.getCurrentPackageName(), button);
         button.click();
     }
 

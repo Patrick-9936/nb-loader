@@ -12,7 +12,10 @@ adb install "$probe"/androidTest/debug/*.apk
 adb shell am instrument -w org.nb.sampleguest.test/androidx.test.runner.AndroidJUnitRunner > "$RUNNER_TEMP/container-test.txt"
 cat "$RUNNER_TEMP/container-test.txt"
 if ! grep -Fq 'OK (2 tests)' "$RUNNER_TEMP/container-test.txt"; then
+    adb shell getprop ro.product.cpu.abilist
     adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true
-    adb logcat -d -t 2000 -s 'AndroidRuntime:E' 'BlackBoxCore:E' 'BActivityManager:E' | tail -35
+    adb shell dumpsys activity exit-info org.nb.container | head -40
+    adb logcat -d -b crash | tail -100
+    adb logcat -d -b system | grep -E 'org.nb.container|Background activity start' | tail -35 || true
     exit 1
 fi
