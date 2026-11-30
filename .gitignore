@@ -2,3 +2,5 @@ build/
 app/build/
 .gradle/
 local.properties
+container/src/mod/jniLibs/
+container/src/mod/assets/

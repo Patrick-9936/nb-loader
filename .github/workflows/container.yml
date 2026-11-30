@@ -1,7 +1,7 @@
 name: container
 on:
   push:
-    branches: [container-standalone]
+    branches: [container-standalone, container-mod]
     paths: ['container/**', '.github/workflows/container.yml']
   workflow_dispatch:
 permissions:
@@ -17,6 +17,8 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      FRIDA_VERSION: '17.28.1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,20 +43,40 @@ jobs:
           (set +o pipefail; yes | "$manager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null)
           "$manager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.13846066' >/dev/null
           test -s "$ANDROID_HOME/ndk/29.0.13846066/source.properties"
+      - name: Fetch script runtime
+        run: |
+          mkdir -p container/src/mod/jniLibs/arm64-v8a container/src/mod/assets/nb
+          curl -sSL -o /tmp/gadget.xz "https://github.com/frida/frida/releases/download/${FRIDA_VERSION}/frida-gadget-${FRIDA_VERSION}-android-arm64.so.xz"
+          xz -dkf /tmp/gadget.xz
+          mv /tmp/gadget container/src/mod/jniLibs/arm64-v8a/libgadget.so
+          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' \
+            '    "path": "/data/data/org.nb.container/files/agent.js",' \
+            '    "on_change": "reload"' '  },' '  "runtime": "v8",' \
+            '  "log": { "level": "info", "console": true }' '}' \
+            > container/src/mod/jniLibs/arm64-v8a/libgadget.config.so
+          cp container/mod/agent.js container/src/mod/assets/nb/agent.js
+          ls -l container/src/mod/jniLibs/arm64-v8a container/src/mod/assets/nb
       - name: Assemble host and test guest
         working-directory: engine
-        run: bash gradlew --console=plain --no-daemon :container:assembleNormalRelease :container:assembleNormalDebug :container:assembleProbeDebug :probeGuest:assembleDebug :probeGuest:assembleDebugAndroidTest
-      - name: Inspect packaged release
-        run: python3 container/verify_apk.py "$ANDROID_HOME/build-tools/35.0.0/aapt" container/build/outputs/apk/normal/release/*.apk
+        run: bash gradlew --console=plain --no-daemon :container:assembleNormalRelease :container:assembleNormalDebug :container:assembleModRelease :container:assembleProbeDebug :probeGuest:assembleDebug :probeGuest:assembleDebugAndroidTest
+      - name: Inspect packaged releases
+        run: |
+          python3 container/verify_apk.py "$ANDROID_HOME/build-tools/35.0.0/aapt" plain container/build/outputs/apk/normal/release/*.apk
+          python3 container/verify_apk.py "$ANDROID_HOME/build-tools/35.0.0/aapt" mod container/build/outputs/apk/mod/release/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: nb-container-unsigned
           path: container/build/outputs/apk/normal/release/*.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nb-container-mod-unsigned
+          path: container/build/outputs/apk/mod/release/*.apk
+          if-no-files-found: error
       - name: Make and verify binary delta
         env:
           GH_TOKEN: ${{ github.token }}
-        run: sh container/make_delta.sh container/build/outputs/apk/normal/release/container-normal-release-unsigned.apk
+        run: sh container/make_delta.sh nb-container-mod-unsigned container/build/outputs/apk/mod/release/*.apk
       - uses: actions/upload-artifact@v4
         if: ${{ hashFiles('delta/update.zst') != '' }}
         with:

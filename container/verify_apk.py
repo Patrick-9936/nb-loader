@@ -9,7 +9,7 @@ from prepare import PERMISSIONS
 APP_ID = 'org.nb.container'
 
 
-def verify(aapt, apk):
+def verify(aapt, mode, apk):
     def dump(what):
         return subprocess.check_output([aapt, 'dump', what, str(apk)], text=True)
 
@@ -28,12 +28,18 @@ def verify(aapt, apk):
         names = z.namelist()
         if 'lib/arm64-v8a/libblackbox.so' not in names:
             sys.exit('В APK отсутствует ядро arm64.')
-        if any('gadget' in name.lower() or name.endswith('/agent.js') for name in names):
+        injected = [name for name in names if 'gadget' in name.lower() or name.endswith('/agent.js')]
+        if mode == 'plain' and injected:
             sys.exit('В обычную сборку попал посторонний агент.')
+        if mode == 'mod' and ('assets/nb/agent.js' not in names or
+                              'lib/arm64-v8a/libgadget.so' not in names):
+            sys.exit('В сборку с модом не попал агент или его среда исполнения.')
         if z.testzip() is not None:
             sys.exit('Ошибка контрольной суммы ZIP.')
-    print(f'{apk.name}: {apk.stat().st_size} Б, манифест и содержимое проверены.')
+    print(f'{apk.name}: {apk.stat().st_size} Б, режим {mode}, манифест и содержимое проверены.')
 
 
 if __name__ == '__main__':
-    verify(sys.argv[1], Path(sys.argv[2]))
+    if len(sys.argv) != 4:
+        sys.exit('Использование: verify_apk.py <aapt> <plain|mod> <apk>')
+    verify(sys.argv[1], sys.argv[2], Path(sys.argv[3]))

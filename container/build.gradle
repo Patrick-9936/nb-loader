@@ -19,6 +19,11 @@ android {
             dimension 'guest'
             manifestPlaceholders.guestPackage = 'daniillnull.nulls.brawlstars'
         }
+        // Same guest as `normal`, plus the injected script runtime. CI fills src/mod.
+        mod {
+            dimension 'guest'
+            manifestPlaceholders.guestPackage = 'daniillnull.nulls.brawlstars'
+        }
         probe {
             dimension 'guest'
             applicationIdSuffix '.testhost'
