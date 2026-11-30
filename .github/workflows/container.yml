@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: container-${{ github.ref }}
   cancel-in-progress: true
@@ -49,6 +50,16 @@ jobs:
         with:
           name: nb-container-unsigned
           path: container/build/outputs/apk/normal/release/*.apk
+          if-no-files-found: error
+      - name: Make and verify binary delta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh container/make_delta.sh container/build/outputs/apk/normal/release/container-normal-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('delta/update.zst') != '' }}
+        with:
+          name: nb-container-delta
+          path: delta/
           if-no-files-found: error
       - name: Allow runner to use KVM
         run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm

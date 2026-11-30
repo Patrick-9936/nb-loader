@@ -4,6 +4,7 @@
     <string name="installing">Подготавливаем игру…</string>
     <string name="opening">Открываем игровое окно…</string>
     <string name="missing">Игра не установлена в этом профиле Android.</string>
+    <string name="unsupported">Для этой сборки нужен Android с процессором ARM64.</string>
     <string name="not_imported">Не удалось добавить игру: %1$s</string>
     <string name="no_service">служба контейнера не вернула результат</string>
     <string name="not_opened">Контейнер не смог открыть игровое окно.</string>

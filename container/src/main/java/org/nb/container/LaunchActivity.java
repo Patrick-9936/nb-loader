@@ -21,7 +21,13 @@ public final class LaunchActivity extends Activity {
         setContentView(R.layout.launch);
         launch = findViewById(R.id.launch);
         status = findViewById(R.id.status);
-        Throwable error = ((ContainerApp) getApplication()).initError();
+        ContainerApp application = (ContainerApp) getApplication();
+        if (application.isUnsupported()) {
+            launch.setEnabled(false);
+            status.setText(R.string.unsupported);
+            return;
+        }
+        Throwable error = application.initError();
         if (error != null) {
             status.setText(getString(R.string.unavailable, error.getClass().getSimpleName()));
             launch.setEnabled(false);
