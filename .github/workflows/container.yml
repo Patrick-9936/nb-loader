@@ -33,7 +33,10 @@ jobs:
       - name: Prepare engine
         run: |
           python3 container/prepare.py engine
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.13846066' >/dev/null
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$manager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null)
+          "$manager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.13846066' >/dev/null
+          test -s "$ANDROID_HOME/ndk/29.0.13846066/source.properties"
       - name: Assemble host and test guest
         working-directory: engine
         run: bash gradlew --console=plain --no-daemon :container:assembleNormalRelease :container:assembleNormalDebug :container:assembleProbeDebug :probeGuest:assembleDebug :probeGuest:assembleDebugAndroidTest
