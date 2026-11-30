@@ -7,6 +7,8 @@ from zipfile import ZipFile
 from prepare import PERMISSIONS
 
 APP_ID = 'org.nb.container'
+# Mod payloads live in external storage; the APK itself stays small.
+MAX_BYTES = 6 * 1024 * 1024
 
 
 def verify(aapt, mode, apk):
@@ -24,16 +26,14 @@ def verify(aapt, mode, apk):
         sys.exit(f'В итоговом APK отсутствуют разрешения: {sorted(missing)}')
     if extra:
         sys.exit(f'Неожиданные разрешения итогового APK: {sorted(extra)}')
+    if apk.stat().st_size > MAX_BYTES:
+        sys.exit(f'APK слишком велик: {apk.stat().st_size} Б, мод должен жить вне его.')
     with ZipFile(apk) as z:
         names = z.namelist()
         if 'lib/arm64-v8a/libblackbox.so' not in names:
             sys.exit('В APK отсутствует ядро arm64.')
-        injected = [name for name in names if 'gadget' in name.lower() or name.endswith('/agent.js')]
-        if mode == 'plain' and injected:
-            sys.exit('В обычную сборку попал посторонний агент.')
-        if mode == 'mod' and ('assets/nb/agent.js' not in names or
-                              'lib/arm64-v8a/libgadget.so' not in names):
-            sys.exit('В сборку с модом не попал агент или его среда исполнения.')
+        if any('gadget' in name.lower() or name.endswith('/agent.js') for name in names):
+            sys.exit('Мод попал внутрь APK; он должен лежать во внешнем каталоге.')
         if z.testzip() is not None:
             sys.exit('Ошибка контрольной суммы ZIP.')
     print(f'{apk.name}: {apk.stat().st_size} Б, режим {mode}, манифест и содержимое проверены.')

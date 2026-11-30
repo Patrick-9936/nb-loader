@@ -17,8 +17,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      FRIDA_VERSION: '17.28.1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,19 +41,6 @@ jobs:
           (set +o pipefail; yes | "$manager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null)
           "$manager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.13846066' >/dev/null
           test -s "$ANDROID_HOME/ndk/29.0.13846066/source.properties"
-      - name: Fetch script runtime
-        run: |
-          mkdir -p container/src/mod/jniLibs/arm64-v8a container/src/mod/assets/nb
-          curl -sSL -o /tmp/gadget.xz "https://github.com/frida/frida/releases/download/${FRIDA_VERSION}/frida-gadget-${FRIDA_VERSION}-android-arm64.so.xz"
-          xz -dkf /tmp/gadget.xz
-          mv /tmp/gadget container/src/mod/jniLibs/arm64-v8a/libgadget.so
-          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' \
-            '    "path": "/data/data/org.nb.container/files/agent.js",' \
-            '    "on_change": "reload"' '  },' '  "runtime": "v8",' \
-            '  "log": { "level": "info", "console": true }' '}' \
-            > container/src/mod/jniLibs/arm64-v8a/libgadget.config.so
-          cp container/mod/agent.js container/src/mod/assets/nb/agent.js
-          ls -l container/src/mod/jniLibs/arm64-v8a container/src/mod/assets/nb
       - name: Assemble host and test guest
         working-directory: engine
         run: bash gradlew --console=plain --no-daemon :container:assembleNormalRelease :container:assembleNormalDebug :container:assembleModRelease :container:assembleProbeDebug :probeGuest:assembleDebug :probeGuest:assembleDebugAndroidTest

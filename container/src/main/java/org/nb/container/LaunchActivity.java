@@ -35,6 +35,7 @@ public final class LaunchActivity extends Activity {
         }
         worker.start();
         Handler handler = new Handler(worker.getLooper());
+        status.setText(getString(R.string.ready) + "\n" + ContainerApp.describePayload());
         launch.setOnClickListener(view -> {
             launch.setEnabled(false);
             status.setText(R.string.installing);
