@@ -23,6 +23,9 @@ jobs:
       - name: Build core
         run: |
           cd core-src
+          sed -i 's/JavaVersion.VERSION_21/JavaVersion.VERSION_17/g' Bcore/build.gradle
+          sed -i 's/minifyEnabled true/minifyEnabled false/' Bcore/build.gradle
+          grep -n "VERSION_17\|minifyEnabled" Bcore/build.gradle | head -5
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           chmod +x gradlew
           ./gradlew :Bcore:assembleRelease --no-daemon --stacktrace 2>&1 | tail -60
