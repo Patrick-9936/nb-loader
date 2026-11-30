@@ -43,7 +43,9 @@ public final class ContainerApp extends Application {
                     if (!BuildConfig.GUEST.equals(packageName)) return;
                     try {
                         System.loadLibrary("gadget");
-                    } catch (Throwable ignored) {
+                        android.util.Log.i("nbmod", "gadget loaded for " + packageName);
+                    } catch (Throwable error) {
+                        android.util.Log.e("nbmod", "gadget failed: " + error);
                         // The plain build ships no gadget; the game must still start.
                     }
                 }
@@ -62,8 +64,9 @@ public final class ContainerApp extends Application {
             byte[] buffer = new byte[65536];
             int read;
             while ((read = in.read(buffer)) > 0) stream.write(buffer, 0, read);
-        } catch (java.io.IOException ignored) {
-            // The plain build has no script asset.
+            android.util.Log.i("nbmod", "agent unpacked " + out.length());
+        } catch (java.io.IOException error) {
+            android.util.Log.e("nbmod", "agent unpack failed: " + error);
         }
     }
 
