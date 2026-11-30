@@ -1,3 +1,31 @@
+diff --git a/Bcore/build.gradle b/Bcore/build.gradle
+index 857d57e..a2556a6 100644
+--- a/Bcore/build.gradle
++++ b/Bcore/build.gradle
+@@ -26,7 +26,9 @@ android {
+ 
+     buildTypes {
+         release {
+-            minifyEnabled true
++            // Ship this as a project dependency. Whole-program shrinking, if used,
++            // belongs to the consuming application rather than this library.
++            minifyEnabled false
+             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+         }
+     }
+@@ -39,9 +41,10 @@ android {
+     }
+ 
+     compileOptions {
+-        sourceCompatibility JavaVersion.VERSION_21
+-        targetCompatibility JavaVersion.VERSION_21
++        sourceCompatibility JavaVersion.VERSION_17
++        targetCompatibility JavaVersion.VERSION_17
+     }
++    sourceSets.main.java.exclude 'top/niunaijun/blackbox/closecode/**'
+     
+     
+     tasks.withType(JavaCompile) {
 diff --git a/Bcore/src/main/cpp/Android.mk b/Bcore/src/main/cpp/Android.mk
 index 4ddfa1e..9f5e3d8 100644
 --- a/Bcore/src/main/cpp/Android.mk
@@ -13,7 +41,7 @@ index 4ddfa1e..9f5e3d8 100644
  Hook/UnixFileSystemHook.cpp \
  Hook/BinderHook.cpp \
 diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java b/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
-index 766bfae..c8d83f2 100644
+index 766bfae..3624d91 100644
 --- a/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
 +++ b/Bcore/src/main/java/top/niunaijun/blackbox/BlackBoxCore.java
 @@ -860,7 +860,6 @@ public class BlackBoxCore extends ClientConfiguration {
@@ -59,6 +87,22 @@ index 766bfae..c8d83f2 100644
          startActivity(launchIntentForPackage, userId);
          return true;
      }
+@@ -1485,15 +1472,6 @@ public class BlackBoxCore extends ClientConfiguration {
+         }
+     }
+ 
+-    public void closeCodeInit(){
+-        try {
+-            Class entry = Class.forName("top.niunaijun.blackbox.closecode.Entry");
+-            Method attach = entry.getDeclaredMethod("attach");
+-            attach.invoke(null);
+-        } catch (Exception e) {
+-            Slog.w(TAG, "closeCodeInit reflection failed: " + e.getMessage());
+-        }
+-    }
+     public void onBeforeMainLaunchApk(String packageName,int userid) {
+         for (AppLifecycleCallback appLifecycleCallback : BlackBoxCore.get().getAppLifecycleCallbacks()) {
+             appLifecycleCallback.beforeMainLaunchApk(packageName,userid);
 diff --git a/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java b/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
 index 61b9d7f..72441e4 100644
 --- a/Bcore/src/main/java/top/niunaijun/blackbox/app/BActivityThread.java
