@@ -22,6 +22,7 @@ public final class ContainerApp extends Application {
 
     @Override protected void attachBaseContext(Context context) {
         super.attachBaseContext(context);
+        stagePayload(context);
         // The engine uses the native ARM64 runtime, not the x86 emulator's ARM translator.
         unsupported = Build.SUPPORTED_ABIS.length == 0 || !"arm64-v8a".equals(Build.SUPPORTED_ABIS[0]);
         if (unsupported) return;
@@ -51,6 +52,42 @@ public final class ContainerApp extends Application {
             });
         } catch (RuntimeException | LinkageError e) {
             initError = e;
+        }
+    }
+
+    /** The host process is not path-redirected, so it moves the payload into app data. */
+    private static void stagePayload(Context context) {
+        if (!context.getPackageName().equals(readProcessName())) return;
+        java.io.File target = new java.io.File(context.getApplicationInfo().dataDir, "files");
+        if (!target.isDirectory() && !target.mkdirs()) return;
+        java.io.File source = context.getExternalFilesDir(null);
+        if (source == null) return;
+        for (String name : new String[] {GADGET, CONFIG, "agent.js"}) {
+            java.io.File from = new java.io.File(source, name);
+            java.io.File to = new java.io.File(target, name);
+            if (!from.isFile() || (to.isFile() && to.length() == from.length())) continue;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(from);
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(to)) {
+                byte[] buffer = new byte[1 << 16];
+                int read;
+                while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                android.util.Log.i("nbmod", "staged " + name + " " + to.length());
+            } catch (java.io.IOException error) {
+                android.util.Log.e("nbmod", "stage failed for " + name + ": " + error);
+            }
+        }
+    }
+
+    private static String readProcessName() {
+        try (java.io.FileInputStream in = new java.io.FileInputStream("/proc/self/cmdline")) {
+            byte[] buffer = new byte[256];
+            int read = in.read(buffer);
+            if (read <= 0) return "";
+            int end = 0;
+            while (end < read && buffer[end] != 0) end++;
+            return new String(buffer, 0, end);
+        } catch (java.io.IOException error) {
+            return "";
         }
     }
 
