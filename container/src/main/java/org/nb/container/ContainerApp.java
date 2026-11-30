@@ -8,19 +8,14 @@ import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
 
 public final class ContainerApp extends Application {
     /**
-     * Payloads live outside the APK so they can be replaced by copying a file.
-     * External storage is mounted noexec, so the library is copied to app data before loading.
+     * Payloads are pushed into the app's private files directory, so the container
+     * APK stays small and the mod is replaced by copying files, not rebuilding.
      */
-    public static final String MOD_DIR = "/sdcard/Android/data/org.nb.container/files";
     private static final String GADGET = "libgadget.so";
     private static final String CONFIG = "libgadget.config.so";
-    private static final String AGENT = "agent.js";
 
     private Throwable initError;
     private boolean unsupported;
@@ -59,52 +54,29 @@ public final class ContainerApp extends Application {
         }
     }
 
-    /** Copies the payload into app data when it changed, then loads it. */
+    /** Loads the script runtime staged in the app's private directory. */
     private void loadGadget(Context context) {
-        File internal = new File(context.getApplicationInfo().dataDir, "files");
-        if (!internal.isDirectory() && !internal.mkdirs()) return;
-        File library = new File(internal, GADGET);
-        if (sync(GADGET, library)) sync(CONFIG, new File(internal, CONFIG));
-        if (library.isFile()) {
-            try {
-                System.load(library.getAbsolutePath());
-                android.util.Log.i("nbmod", "gadget loaded from data, " + library.length() + " bytes");
-                return;
-            } catch (Throwable error) {
-                android.util.Log.e("nbmod", "gadget load failed: " + error);
-            }
+        File library = new File(new File(context.getApplicationInfo().dataDir, "files"), GADGET);
+        File config = new File(library.getParentFile(), CONFIG);
+        if (!library.isFile() || !config.isFile()) {
+            android.util.Log.w("nbmod", "payload missing: " + library.getAbsolutePath());
+            return;
         }
         try {
-            System.loadLibrary("gadget");
-            android.util.Log.i("nbmod", "gadget loaded from apk");
+            System.load(library.getAbsolutePath());
+            android.util.Log.i("nbmod", "gadget loaded, " + library.length() + " bytes");
         } catch (Throwable error) {
-            android.util.Log.e("nbmod", "gadget unavailable: " + error);
+            android.util.Log.e("nbmod", "gadget load failed: " + error);
         }
     }
 
-    /** Replaces the copy only when size differs; returns true when a copy is present afterwards. */
-    private static boolean sync(String name, File target) {
-        File source = new File(MOD_DIR, name);
-        if (!source.isFile()) return target.isFile();
-        if (target.isFile() && target.length() == source.length()) return true;
-        try (FileInputStream in = new FileInputStream(source);
-             FileOutputStream out = new FileOutputStream(target)) {
-            byte[] buffer = new byte[1 << 16];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-            return true;
-        } catch (IOException error) {
-            android.util.Log.e("nbmod", "payload copy failed: " + error);
-            return target.isFile();
-        }
-    }
-
-    /** Shows what is actually staged, so a stale payload is obvious. */
+    /** Shown on the launcher screen so a missing or stale payload is obvious. */
     static String describePayload() {
-        File gadget = new File(MOD_DIR, GADGET);
-        File agent = new File(MOD_DIR, AGENT);
-        return (gadget.isFile() ? "gadget " + gadget.length() : "no gadget")
-                + ", " + (agent.isFile() ? "agent " + agent.length() : "no agent");
+        File files = new File("/data/data/org.nb.container/files");
+        File gadget = new File(files, GADGET);
+        File agent = new File(files, "agent.js");
+        return (gadget.isFile() ? "gadget " + gadget.length() : "нет gadget")
+                + ", " + (agent.isFile() ? "agent " + agent.length() : "нет agent");
     }
 
     Throwable initError() { return initError; }

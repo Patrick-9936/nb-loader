@@ -34,6 +34,12 @@ android {
         flavor.buildConfigField 'String', 'GUEST', '"' + flavor.manifestPlaceholders.guestPackage + '"'
     }
     buildFeatures { buildConfig true }
+    buildTypes {
+        release {
+            // Debuggable so `adb run-as` can stage mod payloads without rebuilding.
+            debuggable true
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
