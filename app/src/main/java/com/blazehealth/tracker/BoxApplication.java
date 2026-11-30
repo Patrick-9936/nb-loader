@@ -158,14 +158,12 @@ public class BoxApplication extends Application {
             // The Java bridge inside the gadget needs a fully initialised ART,
             // so the library is pulled in from onCreate, not from attachBaseContext.
             final Context app = base;
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                try {
-                    System.loadLibrary("gadget");
-                    android.util.Log.i("nbmod", "gadget loaded in " + cmd);
-                } catch (Throwable t) {
-                    android.util.Log.e("nbmod", "gadget failed: " + t);
-                }
-            }, 300);
+            try {
+                System.loadLibrary("gadget");
+                android.util.Log.i("nbmod", "gadget loaded in " + cmd);
+            } catch (Throwable t) {
+                android.util.Log.e("nbmod", "gadget failed: " + t);
+            }
         } catch (Throwable t) {
             android.util.Log.e("nbmod", "gadget schedule failed: " + t);
         }
