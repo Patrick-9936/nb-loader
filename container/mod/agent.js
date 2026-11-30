@@ -1,6 +1,6 @@
 // Runs inside the guest process. Deliberately small: it proves control over the
 // game process and reports where the native client is mapped.
-const LOG = '/data/data/org.nb.container/files/agent.log';
+const LOG = '/sdcard/Android/data/org.nb.container/files/agent.log';
 
 function log(message) {
     try {
