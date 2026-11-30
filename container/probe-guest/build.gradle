@@ -6,7 +6,7 @@ android {
     defaultConfig {
         applicationId 'org.nb.sampleguest'
         minSdk 26
-        targetSdk 28
+        targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 }
