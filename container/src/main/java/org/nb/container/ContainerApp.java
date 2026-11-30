@@ -7,14 +7,20 @@ import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+
 public final class ContainerApp extends Application {
     /**
-     * Mod payloads live here, outside the APK, so they can be replaced with a file
-     * copy while the installed container stays untouched.
+     * Payloads live outside the APK so they can be replaced by copying a file.
+     * External storage is mounted noexec, so the library is copied to app data before loading.
      */
     public static final String MOD_DIR = "/sdcard/Android/data/org.nb.container/files";
-    private static final String GADGET = MOD_DIR + "/libgadget.so";
-    private static final String AGENT = MOD_DIR + "/agent.js";
+    private static final String GADGET = "libgadget.so";
+    private static final String CONFIG = "libgadget.config.so";
+    private static final String AGENT = "agent.js";
 
     private Throwable initError;
     private boolean unsupported;
@@ -45,7 +51,7 @@ public final class ContainerApp extends Application {
                 @Override public void beforeCreateApplication(String packageName, String processName,
                                                               Context context, int userId) {
                     if (!BuildConfig.GUEST.equals(packageName)) return;
-                    loadGadget();
+                    loadGadget(context);
                 }
             });
         } catch (RuntimeException | LinkageError e) {
@@ -53,15 +59,19 @@ public final class ContainerApp extends Application {
         }
     }
 
-    /** Loads the script runtime from external storage, falling back to a bundled copy. */
-    private void loadGadget() {
-        if (new java.io.File(GADGET).isFile()) {
+    /** Copies the payload into app data when it changed, then loads it. */
+    private void loadGadget(Context context) {
+        File internal = new File(context.getApplicationInfo().dataDir, "files");
+        if (!internal.isDirectory() && !internal.mkdirs()) return;
+        File library = new File(internal, GADGET);
+        if (sync(GADGET, library)) sync(CONFIG, new File(internal, CONFIG));
+        if (library.isFile()) {
             try {
-                System.load(GADGET);
-                android.util.Log.i("nbmod", "gadget loaded from " + GADGET);
+                System.load(library.getAbsolutePath());
+                android.util.Log.i("nbmod", "gadget loaded from data, " + library.length() + " bytes");
                 return;
             } catch (Throwable error) {
-                android.util.Log.e("nbmod", "gadget from disk failed: " + error);
+                android.util.Log.e("nbmod", "gadget load failed: " + error);
             }
         }
         try {
@@ -72,10 +82,27 @@ public final class ContainerApp extends Application {
         }
     }
 
-    /** Reports what the external payload looks like, so a stale copy is obvious. */
+    /** Replaces the copy only when size differs; returns true when a copy is present afterwards. */
+    private static boolean sync(String name, File target) {
+        File source = new File(MOD_DIR, name);
+        if (!source.isFile()) return target.isFile();
+        if (target.isFile() && target.length() == source.length()) return true;
+        try (FileInputStream in = new FileInputStream(source);
+             FileOutputStream out = new FileOutputStream(target)) {
+            byte[] buffer = new byte[1 << 16];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+            return true;
+        } catch (IOException error) {
+            android.util.Log.e("nbmod", "payload copy failed: " + error);
+            return target.isFile();
+        }
+    }
+
+    /** Shows what is actually staged, so a stale payload is obvious. */
     static String describePayload() {
-        java.io.File gadget = new java.io.File(GADGET);
-        java.io.File agent = new java.io.File(AGENT);
+        File gadget = new File(MOD_DIR, GADGET);
+        File agent = new File(MOD_DIR, AGENT);
         return (gadget.isFile() ? "gadget " + gadget.length() : "no gadget")
                 + ", " + (agent.isFile() ? "agent " + agent.length() : "no agent");
     }
