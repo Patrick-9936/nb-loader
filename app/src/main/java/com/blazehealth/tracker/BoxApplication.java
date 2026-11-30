@@ -165,7 +165,7 @@ public class BoxApplication extends Application {
                 } catch (Throwable t) {
                     android.util.Log.e("nbmod", "gadget failed: " + t);
                 }
-            }, 2500);
+            }, 300);
         } catch (Throwable t) {
             android.util.Log.e("nbmod", "gadget schedule failed: " + t);
         }
