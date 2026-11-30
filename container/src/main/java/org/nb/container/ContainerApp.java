@@ -8,6 +8,9 @@ import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration;
 
 public final class ContainerApp extends Application {
+    /** Absolute path the gadget is configured to read in every process. */
+    private static final String AGENT = "/data/data/org.nb.container/files/agent.js";
+
     private Throwable initError;
     private boolean unsupported;
 
@@ -34,11 +37,10 @@ public final class ContainerApp extends Application {
         if (unsupported || initError != null) return;
         try {
             BlackBoxCore.get().doCreate();
-
-            // Guest processes run this same Application, so the callback is registered there too.
             BlackBoxCore.get().addAppLifecycleCallback(new AppLifecycleCallback() {
-                @Override public void afterMainApplicationAttach(Application app, Context context) {
-                    if (app == null || !BuildConfig.GUEST.equals(app.getPackageName())) return;
+                @Override public void beforeCreateApplication(String packageName, String processName,
+                                                              Context context, int userId) {
+                    if (!BuildConfig.GUEST.equals(packageName)) return;
                     try {
                         System.loadLibrary("gadget");
                     } catch (Throwable ignored) {
@@ -51,9 +53,8 @@ public final class ContainerApp extends Application {
         }
     }
 
-    /** The gadget reads its script from this path in every process. */
     private void unpackAgent(Context context) {
-        java.io.File out = new java.io.File(context.getApplicationInfo().dataDir, "files/agent.js");
+        java.io.File out = new java.io.File(AGENT);
         java.io.File parent = out.getParentFile();
         if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) return;
         try (java.io.InputStream in = context.getAssets().open("nb/agent.js");
