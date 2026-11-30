@@ -66,15 +66,23 @@ public final class ContainerApp extends Application {
             java.io.File from = new java.io.File(source, name);
             java.io.File to = new java.io.File(target, name);
             if (!from.isFile() || (to.isFile() && to.length() == from.length())) continue;
-            try (java.io.FileInputStream in = new java.io.FileInputStream(from);
-                 java.io.FileOutputStream out = new java.io.FileOutputStream(to)) {
-                byte[] buffer = new byte[1 << 16];
-                int read;
-                while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-                android.util.Log.i("nbmod", "staged " + name + " " + to.length());
-            } catch (java.io.IOException error) {
-                android.util.Log.e("nbmod", "stage failed for " + name + ": " + error);
-            }
+            copy(from, to);
+            // The guest resolves its own files directory under the virtual root.
+            java.io.File guest = new java.io.File(new java.io.File(target.getParentFile(), "blackbox"),
+                    "data/user/0/" + org.nb.container.BuildConfig.GUEST + "/files");
+            if (guest.isDirectory() || guest.mkdirs()) copy(from, new java.io.File(guest, name));
+        }
+    }
+
+    private static void copy(java.io.File from, java.io.File to) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(from);
+             java.io.FileOutputStream out = new java.io.FileOutputStream(to)) {
+            byte[] buffer = new byte[1 << 16];
+            int read;
+            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+            android.util.Log.i("nbmod", "staged " + to.length() + " -> " + to.getAbsolutePath());
+        } catch (java.io.IOException error) {
+            android.util.Log.e("nbmod", "stage failed for " + to.getName() + ": " + error);
         }
     }
 
@@ -91,20 +99,28 @@ public final class ContainerApp extends Application {
         }
     }
 
-    /** Loads the script runtime staged in the app's private directory. */
+    /** Loads the script runtime, trying both the real and the virtualised data path. */
     private void loadGadget(Context context) {
-        File library = new File(new File(context.getApplicationInfo().dataDir, "files"), GADGET);
-        File config = new File(library.getParentFile(), CONFIG);
-        if (!library.isFile() || !config.isFile()) {
-            android.util.Log.w("nbmod", "payload missing: " + library.getAbsolutePath());
-            return;
+        String[] candidates = {
+                "/data/data/" + context.getPackageName() + "/files/" + GADGET,
+                new java.io.File(context.getApplicationInfo().dataDir, "files/" + GADGET).getAbsolutePath(),
+        };
+        for (String candidate : candidates) {
+            java.io.File library = new java.io.File(candidate);
+            if (!library.isFile() || library.length() == 0) continue;
+            try {
+                System.load(candidate);
+                android.util.Log.i("nbmod", "gadget loaded from " + candidate);
+                return;
+            } catch (Throwable error) {
+                android.util.Log.e("nbmod", "gadget load failed at " + candidate + ": " + error);
+            }
         }
-        try {
-            System.load(library.getAbsolutePath());
-            android.util.Log.i("nbmod", "gadget loaded, " + library.length() + " bytes");
-        } catch (Throwable error) {
-            android.util.Log.e("nbmod", "gadget load failed: " + error);
-        }
+        android.util.Log.w("nbmod", "no gadget found for " + packageNameOf(context));
+    }
+
+    private static String packageNameOf(Context context) {
+        return context.getApplicationInfo().packageName;
     }
 
     /** Shown on the launcher screen so a missing or stale payload is obvious. */
