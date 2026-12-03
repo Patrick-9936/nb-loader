@@ -1,0 +1,11 @@
+{
+  "interaction": {
+    "type": "script",
+    "path": "/data/data/org.nb.container/files/agent.js",
+    "on_change": "reload"
+  },
+  "log": {
+    "level": "info",
+    "file": "/data/data/org.nb.container/files/gadget.log"
+  }
+}
