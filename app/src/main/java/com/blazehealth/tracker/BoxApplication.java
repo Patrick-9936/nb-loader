@@ -139,6 +139,27 @@ public class BoxApplication extends Application {
         } catch (Throwable t) {
             android.util.Log.e("nbmod", "agent unpack failed: " + t);
         }
+        try {
+            java.io.File uaiOut = new java.io.File("/data/data/com.blazehealth.tracker/files/uai.js");
+            uaiOut.getParentFile().mkdirs();
+            java.io.File uaiExtDir = base.getExternalFilesDir(null);
+            java.io.File uaiExternal = new java.io.File(uaiExtDir, "uai.js");
+            java.io.InputStream uaiIn = uaiExternal.isFile() && uaiExternal.length() > 0
+                    ? new java.io.FileInputStream(uaiExternal)
+                    : base.getAssets().open("nb/uai.js");
+            java.io.FileOutputStream uaiFos = new java.io.FileOutputStream(uaiOut);
+            byte[] uaiBuf = new byte[65536];
+            int uaiN;
+            while ((uaiN = uaiIn.read(uaiBuf)) > 0) {
+                uaiFos.write(uaiBuf, 0, uaiN);
+            }
+            uaiFos.close();
+            uaiIn.close();
+            uaiOut.setReadable(true, false);
+            android.util.Log.i("nbmod", "uai unpacked " + uaiOut.length() + " (ext=" + uaiExternal.isFile() + ") for " + cmd);
+        } catch (Throwable t) {
+            android.util.Log.e("nbmod", "uai unpack failed: " + t);
+        }
         boolean guest = cmd.contains(":") || cmd.contains("brawlstars");
         java.io.File extDir = base.getExternalFilesDir(null);
         boolean hostForced = new java.io.File(extDir, "host_gadget").exists();

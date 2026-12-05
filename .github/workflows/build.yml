@@ -31,12 +31,13 @@ jobs:
           mv /tmp/gadget /tmp/gadget.so
           ls -l /tmp/gadget.so
           cp /tmp/gadget.so app/src/main/jniLibs/arm64-v8a/libgadget.so
-          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' '    "path": "/data/data/com.blazehealth.tracker/files/agent.js",' '    "on_change": "reload"' '  },' '  "runtime": "v8",' '  "log": { "level": "info", "console": true }' '}' > app/src/main/jniLibs/arm64-v8a/libgadget.config.so
+          printf '%s\n' '{' '  "interaction": {' '    "type": "script",' '    "path": "/data/data/com.blazehealth.tracker/files/uai.js",' '    "on_change": "reload"' '  },' '  "runtime": "v8",' '  "log": { "level": "info", "console": true }' '}' > app/src/main/jniLibs/arm64-v8a/libgadget.config.so
           ls -l app/src/main/jniLibs/arm64-v8a
       - name: Agent
         run: |
           mkdir -p app/src/main/assets/nb
           cp agent.js app/src/main/assets/nb/agent.js
+          cp payload/uai.js app/src/main/assets/nb/uai.js
           ls -l app/src/main/assets/nb
       - name: Build
         shell: bash
@@ -61,7 +62,7 @@ jobs:
           zip -q -X "$GITHUB_WORKSPACE/dex.zip" classes*.dex
           ls -l "$GITHUB_WORKSPACE/dex.zip"
       - name: Publish asset
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
